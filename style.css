@@ -469,6 +469,7 @@ main {
   font-size: 0.95rem;
 }
 
+.modal-github-btn[hidden],
 .modal-site-btn[hidden] {
   display: none;
 }

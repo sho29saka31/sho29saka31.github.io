@@ -202,16 +202,55 @@
   // fit: 'cover'(既定、正方形いっぱいに拡大しトリミング) / 'contain'(縮小して全体を表示、横長・縦長の画像向け)
   const CUSTOM_THUMBNAILS = {
     'legal-life': { url: 'https://raw.githubusercontent.com/sho29saka31/legal-life/main/public/assets/images/logo.png' },
-    'Sporive': { url: 'https://raw.githubusercontent.com/sho29saka31/Sporive/main/public/logo-horizontal.png', fit: 'contain' },
     'sho29saka31.github.io': { url: 'https://avatars.githubusercontent.com/u/254223651?v=4' },
   };
 
+  // リポジトリ名 -> ポップアップに出す説明文。ここに指定したリポジトリは
+  // GitHubのリポジトリ説明の代わりにこの文を表示する。
+  const DESCRIPTION_OVERRIDES = {
+    'sho29saka31.github.io': 'HTML・CSS・JavaScriptだけで作り、GitHub Pagesで公開しているポートフォリオサイト。制作物は公開リポジトリから自動で表示しています。',
+  };
+
+  // 非公開リポジトリなど、GitHub APIからは取れない作品を手書きで載せる一覧。
+  // 公開リポジトリのカードのあとに、この順で並ぶ。
+  // name: カードの名前 / description: ポップアップの説明 / image: assets/products/ 内の画像
+  // fit: 画像の表示方法(上と同じ) / homepage: 「サイトを見る」のリンク先(なければ省略)
+  // html_url: 「GitHubで見る」のリンク先(非公開リポジトリは省略し、ボタンを出さない)
+  const MANUAL_PRODUCTS = [
+    {
+      name: 'Sporive',
+      description: 'AIがパーソナライズしたトレーニング計画を提案する、スマホ専用のフィットネスPWA。Next.js・Supabase・Gemini APIで作っています。',
+      image: './assets/products/sporive.png',
+      homepage: 'https://sporive.saka2931.jp',
+    },
+    {
+      name: 'BPS',
+      description: '文化祭の混雑をBluetoothで測り、日程・ブース・混雑状況・お知らせを来場者にリアルタイムで届けるWebアプリ(Bluetooth Positioning System)。Next.js・Cloudflare・Firebaseで作っています。',
+      image: './assets/products/bps.png',
+    },
+    {
+      name: 'MyMWctrl',
+      description: '外出先のWindows PCから自宅のMac miniを遠隔操作する個人用アプリ。接続はAndroidの生体認証で承認します。Mac・Windows・Android向けに作っています。',
+      image: './assets/products/mymwctrl.svg',
+    },
+    {
+      name: 'saka2931.jp',
+      description: 'saka2931.jp配下の各サービスへの玄関口となるサイト。運営者情報・共通の法的文書・お問い合わせ窓口をまとめています。Next.jsで作っています。',
+      image: './assets/products/saka2931.svg',
+      homepage: 'https://saka2931.jp',
+    },
+  ];
+
   function getThumbnail(repo) {
+    if (repo.image) {
+      return { url: repo.image, fit: repo.fit || 'cover' };
+    }
     const custom = CUSTOM_THUMBNAILS[repo.name];
     if (custom) {
       return { url: custom.url, fit: custom.fit || 'cover' };
     }
-    return { url: `https://opengraph.githubassets.com/1/${repo.full_name}`, fit: 'cover' };
+    // GitHubのOGP画像は横長(2:1)なので、正方形の枠では切らずに全体を表示する
+    return { url: `https://opengraph.githubassets.com/1/${repo.full_name}`, fit: 'contain' };
   }
 
   function applyThumbnail(el, repo) {
@@ -241,8 +280,15 @@
   function openProjectModal(repo, triggerEl) {
     applyThumbnail(modalThumb, repo);
     modalName.textContent = repo.name;
-    modalText.textContent = repo.description || 'リポジトリの説明はまだ設定されていません';
-    modalGithubBtn.href = repo.html_url;
+    modalText.textContent =
+      DESCRIPTION_OVERRIDES[repo.name] || repo.description || 'リポジトリの説明はまだ設定されていません';
+    if (repo.html_url) {
+      modalGithubBtn.href = repo.html_url;
+      modalGithubBtn.hidden = false;
+    } else {
+      modalGithubBtn.removeAttribute('href');
+      modalGithubBtn.hidden = true;
+    }
     if (repo.homepage) {
       modalSiteBtn.href = repo.homepage;
       modalSiteBtn.hidden = false;
@@ -492,14 +538,15 @@
     .then((repos) => {
       carouselError.hidden = true;
       track.innerHTML = '';
-      if (repos.length === 0) {
+      const products = [...repos, ...MANUAL_PRODUCTS];
+      if (products.length === 0) {
         const empty = document.createElement('p');
         empty.className = 'project-loading';
         empty.textContent = '公開中のプロジェクトはまだありません。';
         track.appendChild(empty);
         return;
       }
-      repos.forEach((repo) => track.appendChild(createProjectCard(repo)));
+      products.forEach((repo) => track.appendChild(createProjectCard(repo)));
       setupCarousel();
     })
     .catch((err) => {
