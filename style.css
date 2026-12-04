@@ -357,6 +357,17 @@ main {
   display: none;
 }
 
+.carousel-note {
+  margin: 8px 0 0;
+  font-size: 0.8rem;
+  color: #666;
+  text-align: center;
+}
+
+.carousel-note[hidden] {
+  display: none;
+}
+
 .project-name {
   margin: 0 0 4px;
   font-size: 1.3rem;

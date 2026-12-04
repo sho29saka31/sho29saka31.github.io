@@ -119,6 +119,7 @@
         <p>プロジェクト一覧の取得に失敗しました。<br>時間をおいて再度お試しください。</p>
       </div>
     </div>
+    <p class="carousel-note" id="carouselNote" hidden>GitHub の公開リポジトリの一覧を取得できませんでした。時間をおいて再度お試しください。</p>
 
     <div class="carousel-controls">
       <button class="carousel-btn prev" id="prevBtn" aria-label="前の作品へ">&lsaquo;</button>
@@ -272,6 +273,7 @@
   const track = document.getElementById('carouselTrack');
   const carouselViewport = document.getElementById('carouselViewport');
   const carouselError = document.getElementById('carouselError');
+  const carouselNote = document.getElementById('carouselNote');
   const dotsWrap = document.getElementById('carouselDots');
   const prevBtn = document.getElementById('prevBtn');
   const nextBtn = document.getElementById('nextBtn');
@@ -561,6 +563,14 @@
     })
     .catch((err) => {
       console.error(err);
+      // GitHub API の取得に失敗しても(未認証は IP あたり 1 時間 60 回まで)、手書きの作品は表示する
+      if (MANUAL_PRODUCTS.length > 0) {
+        track.innerHTML = '';
+        MANUAL_PRODUCTS.forEach((repo) => track.appendChild(createProjectCard(repo)));
+        setupCarousel();
+        carouselNote.hidden = false;
+        return;
+      }
       // スケルトンはそのまま残し、上にエラーメッセージを重ねる
       carouselError.hidden = false;
     });
