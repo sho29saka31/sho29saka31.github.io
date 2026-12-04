@@ -315,8 +315,12 @@
 
   modalCloseBtn.addEventListener('click', () => projectModal.close());
 
-  // ダイアログの外側(backdrop)をクリックしたら閉じる
+  // ダイアログの外側(backdrop)をクリックしたら閉じる。
+  // backdrop のクリックは、ダイアログ要素そのものに届く。中のリンク・ボタンを
+  // Enter/Space で押したとき(座標が 0,0 になる)に「外側」と誤判定しないよう、
+  // ダイアログ要素以外へのクリックは対象にしない
   projectModal.addEventListener('click', (e) => {
+    if (e.target !== projectModal) return;
     const rect = projectModal.getBoundingClientRect();
     const inDialog =
       rect.top <= e.clientY &&
